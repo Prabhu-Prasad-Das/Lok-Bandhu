@@ -121,7 +121,14 @@ const AddPost = ({
               placeholder={t.posts.author}
             />
           </div>
-          <LocationMap />
+          <LocationMap onSelect={(locationData) => {
+            setForm(prev => ({
+              ...prev,
+              location: locationData.address,
+              latitude: locationData.lat,
+              longitude: locationData.lng
+            }));
+          }} />
         </div>
 
         {/* Photo uploader + auto description generator */}

@@ -20,20 +20,23 @@ export default function LocationMap({ onSelect = () => {} }) {
   
   const fetchAddress = async (lat, lng) => {
     try {
-      // CORS proxy for frontend-only testing
       const res = await fetch(
-        `https://api.allorigins.win/get?url=${encodeURIComponent(
-          `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`
-        )}`
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+        {
+          headers: {
+            'User-Agent': 'LokBandhu/1.0'
+          }
+        }
       );
-      const text = await res.json();
-      const data = JSON.parse(text.contents);
+      const data = await res.json();
       
-      // setAddress(data.display_name || "Unknown location");
-      setAddress(" Connaught Place, New Delhi, Delhi 110001, India"|| "Unknown location");
-
+      const fetchedAddress = data.display_name || "Unknown location";
+      setAddress(fetchedAddress);
+      
+      // Also update the form with location data
+      onSelect({ lat, lng, address: fetchedAddress });
     } catch (err) {
-      console.error(err);
+      console.error("Failed to fetch address:", err);
       setAddress("Unknown location");
     }
   };
@@ -46,9 +49,7 @@ export default function LocationMap({ onSelect = () => {} }) {
   };
 
   const handleConfirm = () => {
-    setAddress(address);
     setShowMap(false);
-    onSelect({ lat: position[0], lng: position[1], address });
   };
 
   return (

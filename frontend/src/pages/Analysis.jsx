@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   MapContainer,
   TileLayer,
@@ -17,33 +18,45 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import "leaflet/dist/leaflet.css";
+import { getAnalyticsData } from "../api/adminApi";
+import toast from "react-hot-toast";
 
-// Priority colors
-const priorityColors = {
-  High: "red",
-  Medium: "orange",
-  Low: "green",
-  Critical: "purple",
+// Priority colors based on priority score
+const getPriorityColor = (score) => {
+  if (score >= 80) return "red";
+  if (score >= 60) return "orange";
+  if (score >= 40) return "yellow";
+  return "green";
 };
 
-// Category colors
-const categoryColors = {
-  Infrastructure: "#e63946",
-  Cleanliness: "#2a9d8f",
-  "Public Safety": "#f4a261",
-  Environment: "#457b9d",
-  Education: "#8d99ae",
-  "Water & Drainage": "#06d6a0",
-  Traffic: "#ffb703",
+// Status colors
+const statusColors = {
+  RESOLVED: "green",
+  IN_PROGRESS: "orange",
+  ASSIGNED: "blue",
+  REPORTED: "gray",
+  ESCALATED: "red",
+};
+
+// Issue type colors
+const issueTypeColors = {
+  ROAD: "#e63946",
+  GARBAGE: "#2a9d8f",
+  STREET_LIGHT: "#f4a261",
+  WATER: "#06d6a0",
+  DRAINAGE: "#457b9d",
+  ELECTRICITY: "#ffb703",
+  OTHER: "#8d99ae",
 };
 
 // Custom pin icon generator
-function createPinIcon(priority) {
+function createPinIcon(priorityScore) {
+  const color = getPriorityColor(priorityScore);
   return L.divIcon({
     className: "custom-pin",
     html: `
       <div style="
-        background:${priorityColors[priority]};
+        background:${color};
         width:20px;
         height:20px;
         border-radius:50% 50% 50% 0;
@@ -57,240 +70,127 @@ function createPinIcon(priority) {
   });
 }
 
-// 20 problem data around New Delhi
-const problemData = [
-  {
-    id: 1,
-    title: "Potholes on Ring Road",
-    category: "Infrastructure",
-    priority: "High",
-    lat: 28.6139,
-    lng: 77.209,
-  },
-  {
-    id: 2,
-    title: "Overflowing Garbage Bin",
-    category: "Cleanliness",
-    priority: "Medium",
-    lat: 28.62,
-    lng: 77.21,
-  },
-  {
-    id: 3,
-    title: "Broken Traffic Signal",
-    category: "Traffic",
-    priority: "Critical",
-    lat: 28.61,
-    lng: 77.22,
-  },
-  {
-    id: 4,
-    title: "Open Drainage",
-    category: "Water & Drainage",
-    priority: "High",
-    lat: 28.63,
-    lng: 77.19,
-  },
-  {
-    id: 5,
-    title: "Deforestation in Park",
-    category: "Environment",
-    priority: "Medium",
-    lat: 28.615,
-    lng: 77.205,
-  },
-  {
-    id: 6,
-    title: "School Infrastructure Issue",
-    category: "Education",
-    priority: "Low",
-    lat: 28.617,
-    lng: 77.195,
-  },
-  {
-    id: 7,
-    title: "Street Crime Reported",
-    category: "Public Safety",
-    priority: "Critical",
-    lat: 28.618,
-    lng: 77.225,
-  },
-  {
-    id: 8,
-    title: "Water Pipeline Leakage",
-    category: "Water & Drainage",
-    priority: "High",
-    lat: 28.62,
-    lng: 77.23,
-  },
-  {
-    id: 9,
-    title: "Garbage Dumping in Colony",
-    category: "Cleanliness",
-    priority: "Medium",
-    lat: 28.624,
-    lng: 77.24,
-  },
-  {
-    id: 10,
-    title: "Air Pollution Complaint",
-    category: "Environment",
-    priority: "High",
-    lat: 28.626,
-    lng: 77.21,
-  },
-  {
-    id: 11,
-    title: "Broken Street Lights",
-    category: "Infrastructure",
-    priority: "Low",
-    lat: 28.619,
-    lng: 77.22,
-  },
-  {
-    id: 12,
-    title: "School Safety Violation",
-    category: "Education",
-    priority: "High",
-    lat: 28.621,
-    lng: 77.225,
-  },
-  {
-    id: 13,
-    title: "Traffic Jam Issue",
-    category: "Traffic",
-    priority: "Medium",
-    lat: 28.627,
-    lng: 77.218,
-  },
-  {
-    id: 14,
-    title: "Unhygienic Market",
-    category: "Cleanliness",
-    priority: "Low",
-    lat: 28.612,
-    lng: 77.228,
-  },
-  {
-    id: 15,
-    title: "Open Manhole",
-    category: "Infrastructure",
-    priority: "Critical",
-    lat: 28.625,
-    lng: 77.215,
-  },
-  {
-    id: 16,
-    title: "Illegal Dumping",
-    category: "Environment",
-    priority: "High",
-    lat: 28.628,
-    lng: 77.22,
-  },
-  {
-    id: 17,
-    title: "Cyber Crime Complaint",
-    category: "Public Safety",
-    priority: "Medium",
-    lat: 28.629,
-    lng: 77.23,
-  },
-  {
-    id: 18,
-    title: "Pipeline Burst",
-    category: "Water & Drainage",
-    priority: "Critical",
-    lat: 28.631,
-    lng: 77.21,
-  },
-  {
-    id: 19,
-    title: "Encroachment near School",
-    category: "Education",
-    priority: "Medium",
-    lat: 28.633,
-    lng: 77.225,
-  },
-  {
-    id: 20,
-    title: "Accident-Prone Zone",
-    category: "Traffic",
-    priority: "High",
-    lat: 28.635,
-    lng: 77.217,
-  },
-];
-
-// Chart data: problems by year & category
-const chartData = [
-  { year: 2019, Infrastructure: 5, Cleanliness: 3, "Public Safety": 4, Environment: 2, Education: 1, "Water & Drainage": 2, Traffic: 3 },
-  { year: 2020, Infrastructure: 7, Cleanliness: 6, "Public Safety": 5, Environment: 3, Education: 2, "Water & Drainage": 3, Traffic: 4 },
-  { year: 2021, Infrastructure: 8, Cleanliness: 7, "Public Safety": 6, Environment: 4, Education: 3, "Water & Drainage": 5, Traffic: 6 },
-  { year: 2022, Infrastructure: 6, Cleanliness: 9, "Public Safety": 7, Environment: 6, Education: 4, "Water & Drainage": 7, Traffic: 8 },
-  { year: 2023, Infrastructure: 10, Cleanliness: 12, "Public Safety": 8, Environment: 7, Education: 6, "Water & Drainage": 9, Traffic: 11 },
-];
-
 export default function Analysis() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [mapData, setMapData] = useState([]);
+  const [chartData, setChartData] = useState([]);
+  const [mapCenter, setMapCenter] = useState([28.6139, 77.209]); // Delhi default
+
+  useEffect(() => {
+    fetchAnalyticsData();
+  }, []);
+
+  const fetchAnalyticsData = async () => {
+    try {
+      setLoading(true);
+      const data = await getAnalyticsData();
+      
+      setMapData(data.map_data || []);
+      setChartData(data.chart_data || []);
+      
+      // Set map center to first issue location if available
+      if (data.map_data && data.map_data.length > 0) {
+        const firstIssue = data.map_data[0];
+        setMapCenter([firstIssue.latitude, firstIssue.longitude]);
+      }
+    } catch (error) {
+      console.error("Failed to fetch analytics data:", error);
+      toast.error("Failed to load analytics data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="p-6 bg-gray-900 text-white min-h-screen">
-      <h2 className="text-2xl font-bold mb-4">📊 Analysis Dashboard</h2>
+      {/* Header with Back Button */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors"
+          >
+            <span className="material-symbols-outlined">arrow_back</span>
+            <span>Back</span>
+          </button>
+          <h2 className="text-2xl font-bold">📊 Analysis Dashboard</h2>
+        </div>
+      </div>
 
-      {/* Map */}
-      <div className="h-[500px] rounded-lg overflow-hidden mb-8 shadow-lg border border-gray-700">
-        <MapContainer
-          center={[28.6139, 77.209]}
-          zoom={12}
-          style={{ height: "100%", width: "100%" }}
-        >
-          <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {problemData.map((p) => (
-            <Marker
-              key={p.id}
-              position={[p.lat, p.lng]}
-              icon={createPinIcon(p.priority)}
+      {loading ? (
+        <div className="text-center text-gray-400 py-12">Loading analytics data...</div>
+      ) : (
+        <>
+          {/* Map */}
+          <div className="h-[500px] rounded-lg overflow-hidden mb-8 shadow-lg border border-gray-700">
+            <MapContainer
+              center={mapCenter}
+              zoom={12}
+              style={{ height: "100%", width: "100%" }}
             >
-              <Tooltip direction="top" offset={[0, -20]} opacity={1} className="custom-tooltip">
-                <div>
-                  <b>{p.title}</b> <br />
-                  Category:{" "}
-                  <span style={{ color: categoryColors[p.category] }}>{p.category}</span>
-                  <br />
-                  Priority:{" "}
-                  <span style={{ color: priorityColors[p.priority], fontWeight: "bold" }}>
-                    {p.priority}
-                  </span>
-                </div>
-              </Tooltip>
-            </Marker>
-          ))}
-        </MapContainer>
-      </div>
-
-      {/* Line Chart */}
-      <div className="bg-gray-800 p-4 rounded-lg shadow-lg border border-gray-700">
-        <h3 className="text-xl font-semibold mb-4">📈 Problems by Category Over Years</h3>
-        <ResponsiveContainer width="100%" height={400}>
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#444" />
-            <XAxis dataKey="year" stroke="#aaa" />
-            <YAxis stroke="#aaa" />
-            <RechartsTooltip contentStyle={{ backgroundColor: "#1f2937", border: "1px solid #374151", color: "#fff" }} />
-            <Legend />
-            {Object.keys(categoryColors).map((cat) => (
-              <Line
-                key={cat}
-                type="monotone"
-                dataKey={cat}
-                stroke={categoryColors[cat]}
-                strokeWidth={2}
-                dot={{ r: 4 }}
+              <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+              {mapData.map((issue) => (
+                <Marker
+                  key={issue.id}
+                  position={[issue.latitude, issue.longitude]}
+                  icon={createPinIcon(issue.priority_score)}
+                >
+                  <Tooltip direction="top" offset={[0, -20]} opacity={1} className="custom-tooltip">
+                    <div>
+                      <b>{issue.title || issue.description.substring(0, 50)}</b> <br />
+                      Type:{" "}
+                      <span style={{ color: issueTypeColors[issue.issue_type] }}>{issue.issue_type}</span>
+                      <br />
+                      Priority:{" "}
+                      <span style={{ color: getPriorityColor(issue.priority_score), fontWeight: "bold" }}>
+                        {issue.priority_score}
+                      </span>
+                      <br />
+                      Status:{" "}
+                      <span style={{ color: statusColors[issue.status], fontWeight: "bold" }}>
+                        {issue.status}
+                      </span>
+                    </div>
+                  </Tooltip>
+                </Marker>
+              ))}
+            </MapContainer>
+          </div>
+
+          {/* Line Chart */}
+          {chartData.length > 0 ? (
+            <div className="bg-gray-800 p-4 rounded-lg shadow-lg border border-gray-700">
+              <h3 className="text-xl font-semibold mb-4">📈 Issues by Type Over Years</h3>
+              <ResponsiveContainer width="100%" height={400}>
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#444" />
+                  <XAxis dataKey="year" stroke="#aaa" />
+                  <YAxis stroke="#aaa" />
+                  <RechartsTooltip contentStyle={{ backgroundColor: "#1f2937", border: "1px solid #374151", color: "#fff" }} />
+                  <Legend />
+                  {Object.keys(issueTypeColors).map((type) => (
+                    <Line
+                      key={type}
+                      type="monotone"
+                      dataKey={type}
+                      stroke={issueTypeColors[type]}
+                      strokeWidth={2}
+                      dot={{ r: 4 }}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="bg-gray-800 p-8 rounded-lg shadow-lg border border-gray-700 text-center">
+              <p className="text-gray-400">No chart data available yet. Issues will appear here as they are reported over time.</p>
+            </div>
+          )}
+        </>
+      )}
 
       {/* Tooltip Styling */}
       <style>{`

@@ -13,11 +13,29 @@ const LoginPage = () => {
     password: "",
     role: "",
   });
+
+  // Predefined credentials for each role
+  const roleCredentials = {
+    CITIZEN: { email: "ravi@example.com", password: "password123" },
+    GOVT: { email: "elec.level1@gov.in", password: "password123" },
+    ADMIN: { email: "raj@gmail.com", password: "admin123" },
+  };
   const [loading,setLoading]= useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    
+    // If role is changed, auto-fill email and password
+    if (name === "role" && value) {
+      const credentials = roleCredentials[value];
+      setFormData({
+        email: credentials.email,
+        password: credentials.password,
+        role: value,
+      });
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -25,15 +43,20 @@ const LoginPage = () => {
     setLoading(true);
     try {
       const res = await login(formData);
-      console.log("Form data submitted:", res);
+      console.log("Login response:", res);
       
       // Store user data in store
       setUser(res.user);
       
-      // Navigate based on role
-      if (res.user.role === "ADMIN") {
+      // Navigate based on role and authority level
+      if (res.user.role === "ADMIN" && res.user.authority_level === 3) {
+        // Super admin goes to admin management
+        navigate("/admin-management");
+      } else if (res.user.role === "ADMIN") {
+        // Regular officials go to dashboard
         navigate("/dashboard");
       } else {
+        // Citizens go to loksabha
         navigate("/loksabha");
       }
     } catch (error) {
@@ -149,12 +172,12 @@ const LoginPage = () => {
                   required
                   className="relative block w-full appearance-none rounded-lg border border-gray-600 bg-gray-700 px-3 py-4 text-white placeholder-gray-400 focus:z-10 focus:border-green-400 focus:outline-none focus:ring-green-400 sm:text-sm"
                 >
-                  <option disabled value="">
+                  <option value="">
                     Select Role
                   </option>
                   <option value="CITIZEN">Citizen</option>
                   <option value="GOVT">Official</option>
-                  <option value="ADMIN">Moderator</option>
+                  <option value="ADMIN">Admin</option>
                 </select>
               </div>
             </div>

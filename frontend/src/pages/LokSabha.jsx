@@ -229,74 +229,6 @@ const LokSabha = () => {
 
             {/* Right side */}
             <div className="flex items-center gap-2 flex-wrap justify-end flex-1">
-              {/* Desktop Nav */}
-              <div className="hidden sm:flex gap-4">
-                {user?.role === "GOVT" && (
-                  <button
-                    onClick={() => navigate("/dashboard")}
-                    className="text-gray-300 hover:text-white transition-colors"
-                  >
-                    {t.header.staff}
-                  </button>
-                )}
-                <button
-                  onClick={() => navigate("/profile")}
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  {t.header.profile}
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  {t.header.logout}
-                </button>
-              </div>
-
-              {/* Mobile Dropdown */}
-              <div className="relative sm:hidden">
-                <button
-                  onClick={() => setDropdownOpen((prev) => !prev)}
-                  className="text-gray-300 hover:text-white border border-gray-600 rounded px-3 py-1 text-sm flex items-center"
-                >
-                  {t.header.lokSabha}
-                  <span className="ml-1">▾</span>
-                </button>
-                {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-40 bg-gray-800 rounded-md shadow-lg z-30">
-                    {user?.role === "GOVT" && (
-                      <button
-                        onClick={() => {
-                          setDropdownOpen(false);
-                          navigate("/dashboard");
-                        }}
-                        className="block w-full text-left px-4 py-2 hover:bg-gray-700"
-                      >
-                        {t.header.staff}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        navigate("/profile");
-                      }}
-                      className="block w-full text-left px-4 py-2 hover:bg-gray-700"
-                    >
-                      {t.header.profile}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        handleLogout();
-                      }}
-                      className="block w-full text-left px-4 py-2 hover:bg-gray-700 text-red-400"
-                    >
-                      {t.header.logout}
-                    </button>
-                  </div>
-                )}
-              </div>
-
               {/* Language Dropdown */}
               <select
                 className="bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-sm"
@@ -307,11 +239,70 @@ const LokSabha = () => {
                 <option value="hi">हिन्दी</option>
               </select>
 
-              {/* Profile Pic */}
-              <div
-                className="bg-center bg-cover rounded-full border-2 border-gray-700 w-9 h-9 md:w-10 md:h-10 flex-shrink-0"
-                style={{ backgroundImage: `url(${avatar})` }}
-              ></div>
+              {/* Profile Dropdown */}
+              <div className="relative">
+                <div
+                  className="bg-center bg-cover rounded-full border-2 border-gray-700 w-9 h-9 md:w-10 md:h-10 flex-shrink-0 cursor-pointer hover:border-green-400 transition-all duration-200 hover:scale-105"
+                  style={{ backgroundImage: `url(${avatar})` }}
+                  onMouseEnter={() => setDropdownOpen(true)}
+                ></div>
+
+                {/* Dropdown Menu */}
+                {dropdownOpen && (
+                  <div 
+                    className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-xl shadow-2xl z-50 border border-gray-700 overflow-hidden"
+                    onMouseLeave={() => setDropdownOpen(false)}
+                  >
+                    {/* User Info in Dropdown */}
+                    {user && (
+                      <div className="px-4 py-3 border-b border-gray-700 bg-gray-750">
+                        <p className="font-semibold text-white">{user.name}</p>
+                        <p className="text-sm text-gray-400">{user.email}</p>
+                      </div>
+                    )}
+
+                    {/* Menu Items */}
+                    <div className="py-2">
+                      {user?.role === "ADMIN" && (
+                        <>
+                          <button
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              navigate("/dashboard");
+                            }}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-700 transition-colors text-left"
+                          >
+                            <span className="material-symbols-outlined text-gray-400">dashboard</span>
+                            <span>{t.header.staff}</span>
+                          </button>
+                          <div className="border-t border-gray-700 my-2"></div>
+                        </>
+                      )}
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          navigate("/profile");
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-700 transition-colors text-left"
+                      >
+                        <span className="material-symbols-outlined text-gray-400">person</span>
+                        <span>{t.header.profile}</span>
+                      </button>
+                      <div className="border-t border-gray-700 my-2"></div>
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          handleLogout();
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-red-500/10 transition-colors text-left text-red-400"
+                      >
+                        <span className="material-symbols-outlined">logout</span>
+                        <span>{t.header.logout}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
@@ -334,7 +325,6 @@ const LokSabha = () => {
                     )}
                     <div className="p-4 md:p-6">
                       <p className="text-gray-400 text-sm mb-1">
-                        {t.posts.author.split("*")[0]} {post.created_by_name} •{" "}
                         {post.address || "Unknown location"}
                       </p>
                       <h3 className="text-lg md:text-xl font-bold mb-2">
@@ -376,9 +366,6 @@ const LokSabha = () => {
                             <span className="text-sm">{post.current_authority_name || "Unassigned"}</span>
                           </div>
                         </div>
-                        <button className="bg-green-400 text-gray-900 font-bold py-1.5 px-3 md:py-2 md:px-4 rounded-full hover:bg-opacity-90 transition-colors text-sm md:text-base">
-                          {t.posts.viewDetails}
-                        </button>
                       </div>
                     </div>
                   </div>

@@ -32,6 +32,7 @@ const categories = [
 const Dashboard = () => {
   const navigate = useNavigate();
   const clearUser = useUserStore((state) => state.clearUser);
+  const user = useUserStore((state) => state.user);
   const [problems, setProblems] = useState([]);
   const [filteredProblems, setFilteredProblems] = useState([]);
   const [activeCategory, setActiveCategory] = useState("allIssues");
@@ -139,6 +140,28 @@ const Dashboard = () => {
     localStorage.setItem("language", selectedLang);
   };
 
+  // Get position name based on department and level
+  const getPositionName = (department, level) => {
+    if (!department || !level) return "Official";
+    
+    const positions = {
+      1: "Junior Officer",
+      2: "Senior Officer", 
+      3: "Department Head"
+    };
+
+    return positions[level] || `Level ${level} Officer`;
+  };
+
+  const getUserRoleDisplay = (role, level) => {
+    if (role === "PUBLIC") return "Citizen";
+    if (role === "ADMIN") {
+      if (level === 3) return "Admin";
+      return "Official";
+    }
+    return "User";
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#0f172a]">
       <Toaster position="top-right" />
@@ -203,64 +226,6 @@ const Dashboard = () => {
 
             {/* Right side */}
             <div className="flex items-center gap-2 flex-wrap justify-end flex-1">
-              {/* Desktop Nav */}
-              <div className="hidden sm:flex gap-4">
-                <button className="text-gray-300 hover:text-white" onClick={() => navigate("/analysis")}>
-                  {t.header.analysis}
-                </button>
-                <button className="text-gray-300 hover:text-white" onClick={() => navigate("/loksabha")}>
-                  {t.header.feed}
-                </button>
-                <button className="text-gray-300 hover:text-white" onClick={() => navigate("/profile")}>
-                  {t.header.profile}
-                </button>
-                <button
-                  className="text-gray-300 hover:text-white"
-                  onClick={handleLogout}
-                >
-                  {t.header.logout}
-                </button>
-              </div>
-
-              {/* Mobile Dropdown */}
-              <div className="relative sm:hidden">
-                <button
-                  onClick={() => setDropdownOpen((prev) => !prev)}
-                  className="text-gray-300 hover:text-white border border-gray-600 rounded px-3 py-1 text-sm flex items-center"
-                >
-                  {t.header.analysis}
-                  <span className="ml-1">▾</span>
-                </button>
-                {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-40 bg-gray-800 rounded-md shadow-lg z-30">
-                    <button
-                      onClick={() => { setDropdownOpen(false); navigate("/analysis"); }}
-                      className="block w-full text-left px-4 py-2 hover:bg-gray-700"
-                    >
-                      {t.header.analysis}
-                    </button>
-                    <button
-                      onClick={() => { setDropdownOpen(false); navigate("/loksabha"); }}
-                      className="block w-full text-left px-4 py-2 hover:bg-gray-700"
-                    >
-                      {t.header.feed}
-                    </button>
-                    <button
-                      onClick={() => { setDropdownOpen(false); navigate("/profile"); }}
-                      className="block w-full text-left px-4 py-2 hover:bg-gray-700"
-                    >
-                      {t.header.profile}
-                    </button>
-                    <button
-                      onClick={() => { setDropdownOpen(false); navigate("/"); }}
-                      className="block w-full text-left px-4 py-2 hover:bg-gray-700 text-red-400"
-                    >
-                      {t.header.logout}
-                    </button>
-                  </div>
-                )}
-              </div>
-
               {/* Language Dropdown */}
               <select
                 className="bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-sm"
@@ -271,11 +236,97 @@ const Dashboard = () => {
                 <option value="hi">हिन्दी</option>
               </select>
 
-              {/* Profile Pic */}
-              <div
-                className="bg-center bg-cover rounded-full border-2 border-gray-700 w-9 h-9 md:w-10 md:h-10 flex-shrink-0"
-                style={{ backgroundImage: `url(${avatar})` }}
-              ></div>
+              {/* User Info Badge - Desktop */}
+              {user && (
+                <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-gray-800 rounded-lg border border-gray-700">
+                  <span className="material-symbols-outlined text-green-400 text-sm">badge</span>
+                  <div className="text-xs">
+                    <p className="font-semibold">{user.name}</p>
+                    <p className="text-gray-400">
+                      {user.department_name ? `${getPositionName(user.department_name, user.authority_level)} - ${user.department_name}` : getUserRoleDisplay(user.role, user.authority_level)}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Profile Dropdown */}
+              <div className="relative">
+                <div
+                  className="bg-center bg-cover rounded-full border-2 border-gray-700 w-10 h-10 flex-shrink-0 cursor-pointer hover:border-green-400 transition-all duration-200 hover:scale-105"
+                  style={{ backgroundImage: `url(${avatar})` }}
+                  onMouseEnter={() => setDropdownOpen(true)}
+                ></div>
+
+                {/* Dropdown Menu */}
+                {dropdownOpen && (
+                  <div 
+                    className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-xl shadow-2xl z-50 border border-gray-700 overflow-hidden"
+                    onMouseLeave={() => setDropdownOpen(false)}
+                  >
+                    {/* User Info in Dropdown */}
+                    {user && (
+                      <div className="px-4 py-3 border-b border-gray-700 bg-gray-750">
+                        <p className="font-semibold text-white">{user.name}</p>
+                        <p className="text-sm text-gray-400">{user.email}</p>
+                        <div className="flex items-center gap-2 mt-2 flex-wrap">
+                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                            user.role === "ADMIN" 
+                              ? user.authority_level === 3 
+                                ? "bg-purple-500/20 text-purple-400" 
+                                : "bg-blue-500/20 text-blue-400"
+                              : "bg-green-500/20 text-green-400"
+                          }`}>
+                            {getUserRoleDisplay(user.role, user.authority_level)}
+                          </span>
+                          {user.department_name && (
+                            <span className="px-2 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-400">
+                              {getPositionName(user.department_name, user.authority_level)}
+                            </span>
+                          )}
+                        </div>
+                        {user.department_name && (
+                          <p className="text-xs text-gray-500 mt-1">{user.department_name} Department</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Menu Items */}
+                    <div className="py-2">
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          navigate("/analysis");
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-700 transition-colors text-left"
+                      >
+                        <span className="material-symbols-outlined text-gray-400">analytics</span>
+                        <span>Analytics</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          navigate("/profile");
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-700 transition-colors text-left"
+                      >
+                        <span className="material-symbols-outlined text-gray-400">person</span>
+                        <span>Profile Settings</span>
+                      </button>
+                      <div className="border-t border-gray-700 my-2"></div>
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          handleLogout();
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-red-500/10 transition-colors text-left text-red-400"
+                      >
+                        <span className="material-symbols-outlined">logout</span>
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
@@ -339,8 +390,8 @@ const Dashboard = () => {
                     <th className="px-6 py-3 text-left">Title</th>
                     <th className="px-6 py-3 text-left">Type</th>
                     <th className="px-6 py-3 text-left">Location</th>
-                    <th className="px-6 py-3 text-left">Reporter</th>
                     <th className="px-6 py-3 text-left">Department</th>
+                    <th className="px-6 py-3 text-left">Authority Level</th>
                     <th className="px-6 py-3 text-left">Status</th>
                     <th className="px-6 py-3 text-left">Priority</th>
                   </tr>
@@ -363,26 +414,48 @@ const Dashboard = () => {
                           </span>
                         </td>
                         <td className="px-6 py-4">{problem.address || "N/A"}</td>
-                        <td className="px-6 py-4">{problem.created_by_name}</td>
                         <td className="px-6 py-4">{problem.department_name || "Unassigned"}</td>
                         <td className="px-6 py-4">
-                          <select
-                            value={problem.status}
-                            onChange={(e) => handleStatusUpdate(problem.id, e.target.value)}
-                            className={`px-3 py-1 rounded-full text-sm font-semibold bg-gray-700 border-none cursor-pointer ${
-                              problem.status === "RESOLVED"
-                                ? "text-green-400"
-                                : problem.status === "IN_PROGRESS"
-                                ? "text-yellow-400"
-                                : "text-gray-300"
-                            }`}
-                          >
-                            <option value="REPORTED">Reported</option>
-                            <option value="ASSIGNED">Assigned</option>
-                            <option value="IN_PROGRESS">In Progress</option>
-                            <option value="RESOLVED">Resolved</option>
-                            <option value="ESCALATED">Escalated</option>
-                          </select>
+                          <span className="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-semibold">
+                            Level {problem.current_level}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          {showAllIssues ? (
+                            // Readonly status badge in "All Issues" view
+                            <span
+                              className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                                problem.status === "RESOLVED"
+                                  ? "bg-green-500/20 text-green-400"
+                                  : problem.status === "IN_PROGRESS"
+                                  ? "bg-yellow-500/20 text-yellow-400"
+                                  : problem.status === "ESCALATED"
+                                  ? "bg-red-500/20 text-red-400"
+                                  : "bg-gray-700 text-gray-300"
+                              }`}
+                            >
+                              {problem.status}
+                            </span>
+                          ) : (
+                            // Editable dropdown in "My Assigned Issues" view
+                            <select
+                              value={problem.status}
+                              onChange={(e) => handleStatusUpdate(problem.id, e.target.value)}
+                              className={`px-3 py-1 rounded-full text-sm font-semibold bg-gray-700 border-none cursor-pointer ${
+                                problem.status === "RESOLVED"
+                                  ? "text-green-400"
+                                  : problem.status === "IN_PROGRESS"
+                                  ? "text-yellow-400"
+                                  : "text-gray-300"
+                              }`}
+                            >
+                              <option value="REPORTED">Reported</option>
+                              <option value="ASSIGNED">Assigned</option>
+                              <option value="IN_PROGRESS">In Progress</option>
+                              <option value="RESOLVED">Resolved</option>
+                              <option value="ESCALATED">Escalated</option>
+                            </select>
+                          )}
                         </td>
                         <td className="px-6 py-4">
                           <span className="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">
@@ -429,33 +502,53 @@ const Dashboard = () => {
                       </span>
                     </div>
                     <h3 className="text-lg font-bold mb-2">{problem.title || problem.description.substring(0, 50)}</h3>
-                    <div className="flex gap-2 mb-2">
+                    <div className="flex gap-2 mb-2 flex-wrap">
                       <span className="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs">
                         {problem.issue_type}
                       </span>
                       <span className="px-2 py-1 bg-gray-700 text-gray-300 rounded text-xs">
                         {problem.department_name || "Unassigned"}
                       </span>
+                      <span className="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-semibold">
+                        Level {problem.current_level}
+                      </span>
                     </div>
-                    <p className="text-gray-300 text-sm mb-1">{problem.address || "N/A"}</p>
-                    <p className="text-gray-400 text-sm mb-3">Reporter: {problem.created_by_name}</p>
-                    <select
-                      value={problem.status}
-                      onChange={(e) => handleStatusUpdate(problem.id, e.target.value)}
-                      className={`w-full px-3 py-2 rounded-lg text-sm font-semibold bg-gray-700 border-none ${
-                        problem.status === "RESOLVED"
-                          ? "text-green-400"
-                          : problem.status === "IN_PROGRESS"
-                          ? "text-yellow-400"
-                          : "text-gray-300"
-                      }`}
-                    >
-                      <option value="REPORTED">Reported</option>
-                      <option value="ASSIGNED">Assigned</option>
-                      <option value="IN_PROGRESS">In Progress</option>
-                      <option value="RESOLVED">Resolved</option>
-                      <option value="ESCALATED">Escalated</option>
-                    </select>
+                    <p className="text-gray-300 text-sm mb-3">{problem.address || "N/A"}</p>
+                    {showAllIssues ? (
+                      // Readonly status badge in "All Issues" view
+                      <span
+                        className={`inline-block px-3 py-2 rounded-lg text-sm font-semibold ${
+                          problem.status === "RESOLVED"
+                            ? "bg-green-500/20 text-green-400"
+                            : problem.status === "IN_PROGRESS"
+                            ? "bg-yellow-500/20 text-yellow-400"
+                            : problem.status === "ESCALATED"
+                            ? "bg-red-500/20 text-red-400"
+                            : "bg-gray-700 text-gray-300"
+                        }`}
+                      >
+                        {problem.status}
+                      </span>
+                    ) : (
+                      // Editable dropdown in "My Assigned Issues" view
+                      <select
+                        value={problem.status}
+                        onChange={(e) => handleStatusUpdate(problem.id, e.target.value)}
+                        className={`w-full px-3 py-2 rounded-lg text-sm font-semibold bg-gray-700 border-none ${
+                          problem.status === "RESOLVED"
+                            ? "text-green-400"
+                            : problem.status === "IN_PROGRESS"
+                            ? "text-yellow-400"
+                            : "text-gray-300"
+                        }`}
+                      >
+                        <option value="REPORTED">Reported</option>
+                        <option value="ASSIGNED">Assigned</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="ESCALATED">Escalated</option>
+                      </select>
+                    )}
                   </div>
                 ))
               ) : (

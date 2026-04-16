@@ -96,10 +96,23 @@ if not User.objects.filter(email='admin@lokbandhu.com').exists():
 else:
     print("- Superuser already exists")
 
+# Create raj@gmail.com admin
+print("\nCreating raj@gmail.com admin...")
+if not User.objects.filter(email='raj@gmail.com').exists():
+    User.objects.create_superuser(
+        email='raj@gmail.com',
+        name='Raj Admin',
+        password='admin123'
+    )
+    print("✓ Created admin: raj@gmail.com (password: admin123)")
+else:
+    print("- Admin raj@gmail.com already exists")
+
 print("\n✅ Database seeded successfully!")
 print("\n📝 Login credentials:")
 print("=" * 50)
 print("Superuser: admin@lokbandhu.com / admin123")
+print("Admin: raj@gmail.com / admin123")
 print("\nPublic Users:")
 print("  - ravi@example.com / password123")
 print("  - neha@example.com / password123")
